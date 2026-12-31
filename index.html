@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>English Movies</title>
+<style>
+:root{color-scheme:dark;--bg:#14182b;--card:#1f2540;--text:#eef0fa;--mute:#a3a9c7;--accent:#ffc247}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+header,main{max-width:1100px;margin:auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+h1{margin:0 auto 0 0;color:var(--accent);font:800 30px Georgia,serif}
+input,select,textarea,button{font:inherit;color:var(--text);background:var(--card);border:1px solid #3a4268;border-radius:8px;padding:10px}
+button{cursor:pointer}
+.main{background:var(--accent);color:#14182b;border:0;font-weight:700}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
+.film{padding:0;border:0;background:none;text-align:left}
+.poster{aspect-ratio:2/3;background:var(--card) center/cover;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:10px;text-align:center;font:700 20px Georgia,serif}
+.film small{color:var(--mute)}
+dialog{width:min(760px,94vw);background:var(--bg);color:var(--text);border:1px solid #3a4268;border-radius:14px}
+dialog::backdrop{background:#000c}
+iframe,video{width:100%;aspect-ratio:16/9;border:0;background:#000}
+form.add{display:grid;gap:10px}
+a{color:var(--accent)}
+
+:root{--bg:#07080f;--card:#171a2b;--accent:#ff3d71}
+header{position:sticky;top:0;z-index:2;background:#07080fe6;backdrop-filter:blur(12px)}
+h1{color:#fff;font:900 24px system-ui;letter-spacing:-1px}
+h1 b{color:var(--accent);margin-left:5px}
+input,select,button{border-radius:99px}
+.main{background:linear-gradient(90deg,#ff3d71,#ff8a3d);color:#14060a}
+#hero{min-height:380px;border-radius:22px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:28px;background:center/cover;box-shadow:0 20px 60px #ff3d7133}
+#hero h2{font-size:clamp(34px,8vw,64px);line-height:1;margin:0 0 10px}
+#hero p{max-width:520px;margin:0 0 16px}
+#hero button{padding:12px 28px}
+h3{margin:28px 0 12px}
+.row{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 14px;scroll-snap-type:x mandatory}
+.film{flex:0 0 165px;scroll-snap-align:start;transition:transform .2s}
+.film:hover,.film:focus-visible{transform:translateY(-6px)}
+.poster{box-shadow:0 8px 24px #0008;border:1px solid #ffffff1a}
+#grid{display:block}
+</style>
+</head>
+<body>
+<header>
+  <h1>English<b>Movies</b></h1>
+  <input id="q" type="search" placeholder="Kino qidirish" aria-label="Kino qidirish">
+  <select id="g" aria-label="Janr"></select>
+  <button class="main" id="addBtn" hidden>Kino qo‘shish</button>
+</header>
+<main><section id="hero"></section><div id="grid"></div></main>
+
+<dialog id="view">
+  <form method="dialog"><button>Yopish</button></form>
+  <h2 id="vt"></h2><div id="player"></div><p id="va"></p>
+</dialog>
+
+<dialog id="add">
+  <form class="add" id="f">
+    <input name="title" placeholder="Nomi" required>
+    <input name="year" placeholder="Yili" inputmode="numeric">
+    <input name="genre" placeholder="Janri">
+    <input name="poster" placeholder="Poster rasmi havolasi (https://…)">
+    <input name="video" placeholder="Video havolasi: YouTube yoki .mp4" required>
+    <textarea name="about" placeholder="Qisqacha tavsif" rows="3"></textarea>
+    <button class="main">Ro‘yxatga qo‘shish</button>
+    <button type="button" id="save">movies.js faylini yuklab olish</button>
+    <button type="button" id="close">Yopish</button>
+    <p id="msg"></p>
+  </form>
+</dialog>
+
+<script src="movies.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const movies = window.MOVIES || [];
+const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text || ""; if (cls) e.className = cls; return e; };
+const safe = u => /^https:\/\//i.test(u || "") ? u : "";
+
+// Qo‘shish tugmasi faqat manzil oxiriga #admin yozilganda ko‘rinadi
+const admin = () => $("addBtn").hidden = location.hash !== "#admin";
+addEventListener("hashchange", admin); admin();
+
+function genres() {
+  const cur = $("g").value;
+  $("g").replaceChildren(new Option("Barcha janrlar", ""),
+    ...[...new Set(movies.map(m => m.genre).filter(Boolean))].map(x => new Option(x, x)));
+  $("g").value = cur;
+}
+const ytId = u => ((u || "").match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/) || [])[1];
+const art = m => safe(m.poster) || (ytId(m.video) ? `https://i.ytimg.com/vi/${ytId(m.video)}/hqdefault.jpg` : "");
+const tones = ["#7b2ff7,#14102e", "#ff3d71,#2b0a1c", "#0fb9b1,#06222b", "#ff8a3d,#2b1206"];
+const paint = (node, m, shade) => {
+  const t = tones[[...m.title].reduce((n, c) => n + c.charCodeAt(0), 0) % tones.length];
+  node.style.backgroundImage = [shade, art(m) && `url(${JSON.stringify(art(m))})`, `linear-gradient(160deg,${t})`].filter(Boolean).join(",");
+};
+function card(m) {
+  const b = el("button", "", "film"), p = el("div", art(m) ? "" : m.title, "poster");
+  paint(p, m);
+  b.append(p, el("div", m.title), el("small", [m.year, m.genre].filter(Boolean).join(", ")));
+  b.onclick = () => play(m);
+  return b;
+}
+function render() {
+  const q = $("q").value.toLowerCase(), g = $("g").value;
+  const list = movies.filter(m => m.title.toLowerCase().includes(q) && (!g || m.genre === g));
+  const top = movies[0], hero = $("hero");
+  hero.hidden = !top || !!q || !!g;
+  if (top) {
+    paint(hero, top, "linear-gradient(0deg,#07080ff2,#07080f22)");
+    const btn = el("button", "▶ Tomosha qilish", "main");
+    btn.onclick = () => play(top);
+    hero.replaceChildren(el("h2", top.title), el("p", top.about), btn);
+  }
+  const row = (name, items) => { const r = el("div", "", "row"); r.append(...items.map(card)); return [el("h3", name), r]; };
+  const names = [...new Set(list.map(m => m.genre || "Boshqa"))];
+  $("grid").replaceChildren(...(list.length ? [
+    ...(q || g ? [] : row("Yangi qo‘shilganlar", list.slice(0, 12))),
+    ...names.flatMap(n => row(n, list.filter(m => (m.genre || "Boshqa") === n)))
+  ] : [el("p", "Hech narsa topilmadi.")]));
+}
+function play(m) {
+  $("vt").textContent = m.title; $("va").textContent = m.about || "";
+  const url = safe(m.video), yt = url.match(/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/)([\w-]{11})/);
+  let node;
+  if (yt) { node = el("iframe"); node.src = "https://www.youtube.com/embed/" + yt[1]; node.allow = "fullscreen; encrypted-media"; node.referrerPolicy = "strict-origin-when-cross-origin"; }
+  else if (/\.(mp4|webm)(\?|$)/i.test(url)) { node = el("video"); node.src = url; node.controls = true; }
+  else { node = el("a", "Videoni ochish"); node.href = url || "#"; node.target = "_blank"; node.rel = "noopener"; }
+  $("player").replaceChildren(node);
+  $("view").showModal();
+}
+$("view").onclose = () => $("player").replaceChildren();
+$("q").oninput = $("g").onchange = render;
+$("addBtn").onclick = () => $("add").showModal();
+$("close").onclick = () => $("add").close();
+$("f").onsubmit = e => {
+  e.preventDefault();
+  const m = Object.fromEntries(new FormData(e.target));
+  movies.unshift(m); e.target.reset(); genres(); render();
+  $("msg").textContent = `“${m.title}” qo‘shildi. Saytda saqlanishi uchun movies.js ni yuklab olib, hostingga qayta joylang.`;
+};
+$("save").onclick = () => {
+  const a = el("a");
+  a.href = URL.createObjectURL(new Blob(["window.MOVIES = " + JSON.stringify(movies, null, 2) + ";\n"], {type: "text/javascript"}));
+  a.download = "movies.js"; a.click();
+};
+genres(); render();
+</script>
+</body>
+</html>
